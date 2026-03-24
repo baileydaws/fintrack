@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FinTrack">
+<title>FinTrack</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #222222;
+    --border: #2e2e2e;
+    --accent: #c8f060;
+    --accent2: #60c8f0;
+    --accent3: #f060a8;
+    --accent4: #f0b860;
+    --text: #f0ede8;
+    --muted: #777;
+    --danger: #f06060;
+    --safe: #60f0a0;
+    --radius: 16px;
+    --tab-h: 72px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; overflow: hidden; }
+
+/* LAYOUT */
+#app { display: flex; flex-direction: column; height: 100dvh; }
+#header { padding: 16px 20px 10px; padding-top: calc(16px + env(safe-area-inset-top, 0px)); flex-shrink: 0; }
+#header h1 { font-family: ‘DM Serif Display’, serif; font-size: 28px; color: var(–accent); letter-spacing: -0.5px; }
+#header .subtitle { font-size: 12px; color: var(–muted); font-family: ‘DM Mono’, monospace; margin-top: 2px; }
+#content { flex: 1; overflow-y: auto; padding: 0 16px 16px; -webkit-overflow-scrolling: touch; }
+#tabs { display: flex; background: var(–surface); border-top: 1px solid var(–border); padding-bottom: var(–safe-bottom); flex-shrink: 0; }
+.tab-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 4px; gap: 4px; border: none; background: none; color: var(–muted); cursor: pointer; transition: color 0.2s; font-family: ‘DM Sans’, sans-serif; font-size: 10px; font-weight: 500; letter-spacing: 0.3px; }
+.tab-btn svg { width: 22px; height: 22px; }
+.tab-btn.active { color: var(–accent); }
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+/* CARDS */
+.card { background: var(–surface); border-radius: var(–radius); padding: 16px; margin-bottom: 12px; border: 1px solid var(–border); }
+.card-label { font-size: 11px; font-family: ‘DM Mono’, monospace; color: var(–muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+.card-value { font-family: ‘DM Serif Display’, serif; font-size: 32px; color: var(–text); line-height: 1; }
+.card-value.green { color: var(–safe); }
+.card-value.red { color: var(–danger); }
+.card-sub { font-size: 12px; color: var(–muted); margin-top: 6px; }
+.section-title { font-family: ‘DM Serif Display’, serif; font-size: 20px; margin: 20px 0 12px; color: var(–text); }
+
+/* PROGRESS BAR */
+.progress-wrap { margin-top: 10px; }
+.progress-track { height: 6px; background: var(–border); border-radius: 99px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+.progress-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(–muted); margin-top: 5px; font-family: ‘DM Mono’, monospace; }
+
+/* BUDGET */
+.budget-item { background: var(–surface); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; border: 1px solid var(–border); }
+.budget-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.budget-name { font-weight: 600; font-size: 14px; }
+.budget-amounts { font-family: ‘DM Mono’, monospace; font-size: 12px; color: var(–muted); }
+.budget-amounts span { color: var(–text); }
+
+/* PILL TAG */
+.pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 10px; font-weight: 600; letter-spacing: 0.5px; font-family: ‘DM Mono’, monospace; }
+.pill.over { background: rgba(240,96,96,0.15); color: var(–danger); }
+.pill.ok { background: rgba(96,240,160,0.12); color: var(–safe); }
+.pill.warn { background: rgba(240,184,96,0.15); color: var(–accent4); }
+
+/* DEBT */
+.debt-item { background: var(–surface); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; border: 1px solid var(–border); position: relative; }
+.debt-name { font-weight: 600; font-size: 15px; margin-bottom: 2px; }
+.debt-balance { font-family: ‘DM Serif Display’, serif; font-size: 26px; color: var(–accent3); }
+.debt-meta { font-size: 11px; color: var(–muted); font-family: ‘DM Mono’, monospace; margin-top: 4px; }
+.snowball-badge { position: absolute; top: 14px; right: 14px; background: rgba(200,240,96,0.12); color: var(–accent); padding: 3px 8px; border-radius: 99px; font-size: 10px; font-family: ‘DM Mono’, monospace; font-weight: 600; }
+
+/* NET WORTH */
+.nw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.nw-item { background: var(–surface); border-radius: 12px; padding: 14px; border: 1px solid var(–border); }
+.nw-item .label { font-size: 11px; font-family: ‘DM Mono’, monospace; color: var(–muted); margin-bottom: 4px; }
+.nw-item .val { font-family: ‘DM Serif Display’, serif; font-size: 22px; }
+.nw-item.asset .val { color: var(–accent2); }
+.nw-item.liability .val { color: var(–accent3); }
+
+/* SAVINGS */
+.goal-item { background: var(–surface); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; border: 1px solid var(–border); }
+.goal-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+.goal-name { font-weight: 600; font-size: 15px; }
+.goal-pct { font-family: ‘DM Serif Display’, serif; font-size: 24px; color: var(–accent4); }
+.goal-amounts { font-family: ‘DM Mono’, monospace; font-size: 11px; color: var(–muted); margin-top: 2px; }
+
+/* FORMS / MODALS */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; display: flex; align-items: flex-end; justify-content: center; backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal { background: var(–surface); border-radius: 24px 24px 0 0; width: 100%; max-width: 480px; padding: 24px 20px; padding-bottom: calc(24px + var(–safe-bottom)); border-top: 1px solid var(–border); transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.32,0.72,0,1); max-height: 90dvh; overflow-y: auto; }
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal h2 { font-family: ‘DM Serif Display’, serif; font-size: 22px; margin-bottom: 20px; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-size: 12px; font-family: ‘DM Mono’, monospace; color: var(–muted); margin-bottom: 6px; letter-spacing: 0.5px; }
+.form-group input, .form-group select { width: 100%; background: var(–surface2); border: 1px solid var(–border); border-radius: 10px; padding: 12px 14px; color: var(–text); font-family: ‘DM Sans’, sans-serif; font-size: 15px; outline: none; -webkit-appearance: none; }
+.form-group input:focus, .form-group select:focus { border-color: var(–accent); }
+.form-group select option { background: var(–surface2); }
+.btn { width: 100%; padding: 15px; border-radius: 12px; border: none; font-family: ‘DM Sans’, sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; transition: opacity 0.15s, transform 0.1s; }
+.btn:active { opacity: 0.8; transform: scale(0.98); }
+.btn-primary { background: var(–accent); color: #0f0f0f; }
+.btn-ghost { background: var(–surface2); color: var(–text); margin-top: 8px; }
+.btn-danger { background: rgba(240,96,96,0.15); color: var(–danger); margin-top: 8px; }
+.fab { position: fixed; bottom: calc(var(–tab-h) + var(–safe-bottom) + 16px); right: 20px; width: 52px; height: 52px; border-radius: 50%; background: var(–accent); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(200,240,96,0.35); z-index: 50; transition: transform 0.15s; }
+.fab:active { transform: scale(0.92); }
+.fab svg { width: 24px; height: 24px; color: #0f0f0f; }
+
+/* TRANSACTION LOG */
+.txn-item { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid var(–border); }
+.txn-item:last-child { border-bottom: none; }
+.txn-left .txn-cat { font-size: 12px; color: var(–muted); font-family: ‘DM Mono’, monospace; }
+.txn-left .txn-note { font-size: 14px; font-weight: 500; }
+.txn-right { text-align: right; }
+.txn-amt { font-family: ‘DM Mono’, monospace; font-size: 15px; font-weight: 500; color: var(–danger); }
+.txn-date { font-size: 11px; color: var(–muted); font-family: ‘DM Mono’, monospace; }
+
+/* MISC */
+.month-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.month-nav button { background: var(–surface2); border: 1px solid var(–border); color: var(–text); border-radius: 8px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.month-name { font-family: ‘DM Serif Display’, serif; font-size: 18px; }
+.summary-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(–border); font-size: 14px; }
+.summary-row:last-child { border-bottom: none; }
+.empty-state { text-align: center; padding: 40px 20px; color: var(–muted); font-size: 14px; }
+.empty-state .icon { font-size: 36px; margin-bottom: 10px; }
+.edit-btn { background: none; border: none; color: var(–muted); cursor: pointer; padding: 4px; }
+.delete-btn { background: none; border: none; color: var(–danger); cursor: pointer; padding: 4px; font-size: 18px; }
+</style>
+
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <h1>FinTrack</h1>
+    <div class="subtitle" id="header-sub">YOUR MONEY, YOUR RULES</div>
+  </div>
+
+  <div id="content">
+    <!-- BUDGET TAB -->
+    <div class="tab-pane active" id="tab-budget">
+      <div class="month-nav">
+        <button onclick="changeMonth(-1)">&#8249;</button>
+        <span class="month-name" id="month-display"></span>
+        <button onclick="changeMonth(1)">&#8250;</button>
+      </div>
+      <div id="budget-summary-card" class="card">
+        <div class="card-label">Monthly Spending</div>
+        <div class="card-value" id="bs-spent">$0</div>
+        <div class="card-sub" id="bs-remaining"></div>
+        <div class="progress-wrap">
+          <div class="progress-track"><div class="progress-fill" id="bs-bar" style="width:0%;background:var(--accent)"></div></div>
+        </div>
+      </div>
+      <div id="budget-categories"></div>
+      <div class="section-title">Recent Transactions</div>
+      <div id="txn-list"></div>
+    </div>
+
+```
+<!-- DEBT TAB -->
+<div class="tab-pane" id="tab-debt">
+  <div class="card">
+    <div class="card-label">Total Debt</div>
+    <div class="card-value red" id="total-debt">$0</div>
+    <div class="card-sub">Snowball method — paying smallest first</div>
+  </div>
+  <div class="section-title">Your Debts</div>
+  <div id="debt-list"></div>
+</div>
+
+<!-- NET WORTH TAB -->
+<div class="tab-pane" id="tab-networth">
+  <div class="card" style="text-align:center; padding: 24px 16px;">
+    <div class="card-label">Net Worth</div>
+    <div class="card-value" id="nw-total" style="font-size:42px;">$0</div>
+  </div>
+  <div class="nw-grid">
+    <div class="nw-item asset">
+      <div class="label">ASSETS</div>
+      <div class="val" id="nw-assets">$0</div>
+    </div>
+    <div class="nw-item liability">
+      <div class="label">LIABILITIES</div>
+      <div class="val" id="nw-liabilities">$0</div>
+    </div>
+  </div>
+  <div class="section-title">Assets</div>
+  <div id="asset-list"></div>
+  <div class="section-title">Liabilities</div>
+  <div id="liability-list"></div>
+</div>
+
+<!-- SAVINGS TAB -->
+<div class="tab-pane" id="tab-savings">
+  <div class="card">
+    <div class="card-label">Total Saved</div>
+    <div class="card-value green" id="total-saved">$0</div>
+    <div class="card-sub" id="savings-sub">across all goals</div>
+  </div>
+  <div class="section-title">Goals</div>
+  <div id="savings-list"></div>
+</div>
+```
+
+  </div>
+
+  <div id="tabs">
+    <button class="tab-btn active" onclick="switchTab('budget',this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+      Budget
+    </button>
+    <button class="tab-btn" onclick="switchTab('debt',this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      Debt
+    </button>
+    <button class="tab-btn" onclick="switchTab('networth',this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+      Net Worth
+    </button>
+    <button class="tab-btn" onclick="switchTab('savings',this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+      Savings
+    </button>
+  </div>
+</div>
+
+<!-- FAB -->
+
+<button class="fab" id="fab-btn" onclick="openAddModal()">
+  <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+</button>
+
+<!-- MODAL -->
+
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <h2 id="modal-title">Add Transaction</h2>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const CATS = ['Housing/Rent','Groceries','Dining Out','Subscriptions','Transportation','Health/Medical','Entertainment','Savings'];
+const CAT_COLORS = ['#60c8f0','#c8f060','#f0b860','#a060f0','#60f0a0','#f06060','#f060a8','#f0d060'];
+
+let state = JSON.parse(localStorage.getItem('fintrack_v1') || 'null') || {
+  budgetLimits: { 'Housing/Rent':1500,'Groceries':400,'Dining Out':200,'Subscriptions':100,'Transportation':200,'Health/Medical':100,'Entertainment':100,'Savings':300 },
+  transactions: [],
+  debts: [],
+  assets: [],
+  liabilities: [],
+  goals: [],
+  currentMonth: new Date().toISOString().slice(0,7)
+};
+
+let currentTab = 'budget';
+let editTarget = null;
+
+function save() { localStorage.setItem('fintrack_v1', JSON.stringify(state)); }
+function fmt(n) { return '$' + Math.abs(n).toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0}); }
+function fmtD(n) { return (n<0?'-':'') + fmt(n); }
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────────
+function switchTab(name, btn) {
+  currentTab = name;
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  render();
+}
+
+function changeMonth(dir) {
+  const [y,m] = state.currentMonth.split('-').map(Number);
+  const d = new Date(y, m-1+dir, 1);
+  state.currentMonth = d.toISOString().slice(0,7);
+  save();
+  render();
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function render() {
+  renderHeader();
+  if (currentTab==='budget') renderBudget();
+  if (currentTab==='debt') renderDebt();
+  if (currentTab==='networth') renderNetWorth();
+  if (currentTab==='savings') renderSavings();
+}
+
+function renderHeader() {
+  const [y,m] = state.currentMonth.split('-').map(Number);
+  const mn = new Date(y,m-1,1).toLocaleString('default',{month:'long',year:'numeric'}).toUpperCase();
+  document.getElementById('header-sub').textContent = mn;
+}
+
+function renderBudget() {
+  const [y,m] = state.currentMonth.split('-').map(Number);
+  const txns = state.transactions.filter(t => {
+    const d = new Date(t.date);
+    return d.getFullYear()===y && d.getMonth()===m-1;
+  });
+  const totalLimit = Object.values(state.budgetLimits).reduce((a,b)=>a+b,0);
+  const totalSpent = txns.reduce((a,t)=>a+t.amount,0);
+  const remaining = totalLimit - totalSpent;
+  const pct = Math.min(100, totalLimit>0?(totalSpent/totalLimit*100):0);
+
+  document.getElementById('bs-spent').textContent = fmt(totalSpent);
+  document.getElementById('bs-remaining').textContent = remaining>=0 ? fmt(remaining)+' remaining' : fmt(Math.abs(remaining))+' over budget';
+  const bar = document.getElementById('bs-bar');
+  bar.style.width = pct+'%';
+  bar.style.background = pct>100?'var(--danger)':pct>80?'var(--accent4)':'var(--accent)';
+
+  const mn = new Date(y,m-1,1).toLocaleString('default',{month:'long',year:'numeric'});
+  document.getElementById('month-display').textContent = mn;
+
+  // categories
+  let html = '';
+  CATS.forEach((cat,i) => {
+    const limit = state.budgetLimits[cat] || 0;
+    const spent = txns.filter(t=>t.category===cat).reduce((a,t)=>a+t.amount,0);
+    const p = Math.min(100, limit>0?(spent/limit*100):0);
+    const over = spent>limit;
+    const warn = p>80;
+    const pill = over?`<span class="pill over">OVER</span>`:warn?`<span class="pill warn">NEAR</span>`:`<span class="pill ok">OK</span>`;
+    const color = CAT_COLORS[i%CAT_COLORS.length];
+    html += `<div class="budget-item">
+      <div class="budget-row">
+        <span class="budget-name">${cat}</span>
+        ${pill}
+      </div>
+      <div class="budget-row" style="margin-bottom:6px">
+        <span class="budget-amounts"><span>${fmt(spent)}</span> / ${fmt(limit)}</span>
+        <button class="edit-btn" onclick="openEditBudget('${cat}')">✎ edit limit</button>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width:${p}%;background:${color}"></div></div>
+    </div>`;
+  });
+  document.getElementById('budget-categories').innerHTML = html;
+
+  // transactions
+  const sorted = [...txns].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,20);
+  if (!sorted.length) {
+    document.getElementById('txn-list').innerHTML = `<div class="empty-state"><div class="icon">💳</div>No transactions this month.<br>Tap + to add one.</div>`;
+  } else {
+    document.getElementById('txn-list').innerHTML = sorted.map(t=>`
+      <div class="txn-item">
+        <div class="txn-left">
+          <div class="txn-cat">${t.category}</div>
+          <div class="txn-note">${t.note||'—'}</div>
+        </div>
+        <div class="txn-right">
+          <div class="txn-amt">-${fmt(t.amount)}</div>
+          <div class="txn-date">${new Date(t.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}</div>
+        </div>
+      </div>`).join('');
+  }
+}
+
+function renderDebt() {
+  const total = state.debts.reduce((a,d)=>a+d.balance,0);
+  document.getElementById('total-debt').textContent = fmt(total);
+  const sorted = [...state.debts].sort((a,b)=>a.balance-b.balance);
+  if (!sorted.length) {
+    document.getElementById('debt-list').innerHTML = `<div class="empty-state"><div class="icon">🎉</div>No debts added yet.<br>Tap + to track one.</div>`;
+    return;
+  }
+  document.getElementById('debt-list').innerHTML = sorted.map((d,i)=>`
+    <div class="debt-item">
+      ${i===0?'<div class="snowball-badge">🎯 NEXT UP</div>':''}
+      <div class="debt-name">${d.name}</div>
+      <div class="debt-balance">${fmt(d.balance)}</div>
+      <div class="debt-meta">Min payment: ${fmt(d.minPayment)}/mo &nbsp;·&nbsp; ${d.rate}% APR</div>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="btn btn-ghost" style="padding:8px;font-size:13px" onclick="openMakePayment('${d.id}')">Make Payment</button>
+        <button class="btn btn-danger" style="padding:8px;font-size:13px;margin:0" onclick="deleteItem('debts','${d.id}')">Delete</button>
+      </div>
+    </div>`).join('');
+}
+
+function renderNetWorth() {
+  const assets = state.assets.reduce((a,x)=>a+x.value,0);
+  const liabs = state.liabilities.reduce((a,x)=>a+x.value,0);
+  const nw = assets - liabs;
+  document.getElementById('nw-total').textContent = fmtD(nw);
+  document.getElementById('nw-total').className = 'card-value ' + (nw>=0?'green':'red');
+  document.getElementById('nw-assets').textContent = fmt(assets);
+  document.getElementById('nw-liabilities').textContent = fmt(liabs);
+
+  const renderList = (items, containerId, type) => {
+    if (!items.length) {
+      document.getElementById(containerId).innerHTML = `<div class="empty-state" style="padding:20px"><div class="icon">${type==='asset'?'🏦':'💳'}</div>None added yet.</div>`;
+      return;
+    }
+    document.getElementById(containerId).innerHTML = items.map(x=>`
+      <div class="nw-item ${type}" style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="label">${x.name}</div>
+            <div class="val">${fmt(x.value)}</div>
+          </div>
+          <button class="delete-btn" onclick="deleteItem('${type==='asset'?'assets':'liabilities'}','${x.id}')">×</button>
+        </div>
+      </div>`).join('');
+  };
+  renderList(state.assets,'asset-list','asset');
+  renderList(state.liabilities,'liability-list','liability');
+}
+
+function renderSavings() {
+  const total = state.goals.reduce((a,g)=>a+g.saved,0);
+  document.getElementById('total-saved').textContent = fmt(total);
+  document.getElementById('savings-sub').textContent = `across ${state.goals.length} goal${state.goals.length!==1?'s':''}`;
+  if (!state.goals.length) {
+    document.getElementById('savings-list').innerHTML = `<div class="empty-state"><div class="icon">🎯</div>No goals yet.<br>Tap + to create one.</div>`;
+    return;
+  }
+  document.getElementById('savings-list').innerHTML = state.goals.map(g=>{
+    const pct = Math.min(100, g.target>0?(g.saved/g.target*100):0);
+    return `<div class="goal-item">
+      <div class="goal-row">
+        <div>
+          <div class="goal-name">${g.name}</div>
+          <div class="goal-amounts">${fmt(g.saved)} saved of ${fmt(g.target)}</div>
+        </div>
+        <div class="goal-pct">${Math.round(pct)}%</div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:var(--accent4)"></div></div>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="btn btn-ghost" style="padding:8px;font-size:13px" onclick="openAddToGoal('${g.id}')">Add Funds</button>
+        <button class="btn btn-danger" style="padding:8px;font-size:13px;margin:0" onclick="deleteItem('goals','${g.id}')">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── MODALS ────────────────────────────────────────────────────────────────────
+function openAddModal() {
+  const forms = {
+    budget: `
+      <div class="form-group"><label>CATEGORY</label>
+        <select id="f-cat">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></div>
+      <div class="form-group"><label>AMOUNT ($)</label><input type="number" id="f-amt" inputmode="decimal" placeholder="0.00"></div>
+      <div class="form-group"><label>NOTE (optional)</label><input type="text" id="f-note" placeholder="e.g. Whole Foods run"></div>
+      <div class="form-group"><label>DATE</label><input type="date" id="f-date" value="${new Date().toISOString().slice(0,10)}"></div>
+      <button class="btn btn-primary" onclick="submitTxn()">Add Transaction</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>`,
+    debt: `
+      <div class="form-group"><label>DEBT NAME</label><input type="text" id="f-dname" placeholder="e.g. Chase Credit Card"></div>
+      <div class="form-group"><label>CURRENT BALANCE ($)</label><input type="number" id="f-dbal" inputmode="decimal" placeholder="0.00"></div>
+      <div class="form-group"><label>MINIMUM PAYMENT ($/mo)</label><input type="number" id="f-dmin" inputmode="decimal" placeholder="0.00"></div>
+      <div class="form-group"><label>INTEREST RATE (%)</label><input type="number" id="f-drate" inputmode="decimal" placeholder="0.00"></div>
+      <button class="btn btn-primary" onclick="submitDebt()">Add Debt</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>`,
+    networth: `
+      <div class="form-group"><label>TYPE</label>
+        <select id="f-nwtype"><option value="asset">Asset</option><option value="liability">Liability</option></select></div>
+      <div class="form-group"><label>NAME</label><input type="text" id="f-nwname" placeholder="e.g. Checking Account"></div>
+      <div class="form-group"><label>VALUE ($)</label><input type="number" id="f-nwval" inputmode="decimal" placeholder="0.00"></div>
+      <button class="btn btn-primary" onclick="submitNW()">Add Item</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>`,
+    savings: `
+      <div class="form-group"><label>GOAL NAME</label><input type="text" id="f-gname" placeholder="e.g. Emergency Fund"></div>
+      <div class="form-group"><label>TARGET AMOUNT ($)</label><input type="number" id="f-gtarget" inputmode="decimal" placeholder="0.00"></div>
+      <div class="form-group"><label>ALREADY SAVED ($)</label><input type="number" id="f-gsaved" inputmode="decimal" placeholder="0.00" value="0"></div>
+      <button class="btn btn-primary" onclick="submitGoal()">Create Goal</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>`
+  };
+  const titles = {budget:'Add Transaction',debt:'Add Debt',networth:'Add Asset / Liability',savings:'New Savings Goal'};
+  showModal(titles[currentTab], forms[currentTab]);
+}
+
+function openEditBudget(cat) {
+  showModal(`Edit: ${cat}`, `
+    <div class="form-group"><label>MONTHLY LIMIT ($)</label>
+      <input type="number" id="f-limit" inputmode="decimal" value="${state.budgetLimits[cat]||0}"></div>
+    <button class="btn btn-primary" onclick="submitBudgetEdit('${cat}')">Save Limit</button>
+    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>`);
+}
+
+function openMakePayment(id) {
+  const d = state.debts.find(x=>x.id===id);
+  showModal(`Payment: ${d.name}`, `
+    <div class="card-label" style="margin-bottom:8px">Current balance: ${fmt(d.balance)}</div>
+    <div class="form-group"><label>PAYMENT AMOUNT ($)</label>
+      <input type="number" id="f-pay" inputmode="decimal" value="${d.minPayment}" placeholder="${d.minPayment}"></div>
+    <button class="btn btn-primary" onclick="submitPayment('${id}')">Record Payment</button>
+    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>`);
+}
+
+function openAddToGoal(id) {
+  const g = state.goals.find(x=>x.id===id);
+  showModal(`Add to: ${g.name}`, `
+    <div class="card-label" style="margin-bottom:8px">Saved: ${fmt(g.saved)} / ${fmt(g.target)}</div>
+    <div class="form-group"><label>AMOUNT TO ADD ($)</label>
+      <input type="number" id="f-gadd" inputmode="decimal" placeholder="0.00"></div>
+    <button class="btn btn-primary" onclick="submitGoalAdd('${id}')">Add Funds</button>
+    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>`);
+}
+
+function showModal(title, body) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = body;
+  document.getElementById('modal-overlay').classList.add('open');
+  setTimeout(()=>{ const first = document.querySelector('#modal input, #modal select'); if(first && first.type!=='date') first.focus(); },350);
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modal-overlay')) return;
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+// ── SUBMISSIONS ───────────────────────────────────────────────────────────────
+function uid() { return Math.random().toString(36).slice(2,9); }
+function getVal(id) { return document.getElementById(id)?.value; }
+function getNum(id) { return parseFloat(getVal(id))||0; }
+
+function submitTxn() {
+  const amt = getNum('f-amt');
+  if (!amt) return;
+  state.transactions.push({ id:uid(), category:getVal('f-cat'), amount:amt, note:getVal('f-note'), date:getVal('f-date') });
+  save(); closeModal(); render();
+}
+
+function submitDebt() {
+  const name = getVal('f-dname'); if(!name) return;
+  state.debts.push({ id:uid(), name, balance:getNum('f-dbal'), minPayment:getNum('f-dmin'), rate:getNum('f-drate') });
+  save(); closeModal(); render();
+}
+
+function submitBudgetEdit(cat) {
+  state.budgetLimits[cat] = getNum('f-limit');
+  save(); closeModal(); render();
+}
+
+function submitNW() {
+  const type = getVal('f-nwtype'); const name = getVal('f-nwname'); if(!name) return;
+  const list = type==='asset'?state.assets:state.liabilities;
+  list.push({ id:uid(), name, value:getNum('f-nwval') });
+  save(); closeModal(); render();
+}
+
+function submitGoal() {
+  const name = getVal('f-gname'); if(!name) return;
+  state.goals.push({ id:uid(), name, target:getNum('f-gtarget'), saved:getNum('f-gsaved') });
+  save(); closeModal(); render();
+}
+
+function submitPayment(id) {
+  const pay = getNum('f-pay'); if(!pay) return;
+  const d = state.debts.find(x=>x.id===id);
+  d.balance = Math.max(0, d.balance - pay);
+  if (d.balance === 0) state.debts = state.debts.filter(x=>x.id!==id);
+  save(); closeModal(); render();
+}
+
+function submitGoalAdd(id) {
+  const add = getNum('f-gadd'); if(!add) return;
+  const g = state.goals.find(x=>x.id===id);
+  g.saved = Math.min(g.target, g.saved + add);
+  save(); closeModal(); render();
+}
+
+function deleteItem(collection, id) {
+  state[collection] = state[collection].filter(x=>x.id!==id);
+  save(); closeModal(); render();
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+render();
+</script>
+
+</body>
+</html>
